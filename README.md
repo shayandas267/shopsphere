@@ -1,110 +1,80 @@
 # ShopSphere
 
-ShopSphere is a full-stack e-commerce application currently under development. The project is being built with a Spring Boot backend, PostgreSQL database, and a planned React frontend and React Native mobile application.
+ShopSphere is a full-stack e-commerce application currently under development. The backend is being built using Spring Boot, Java 21, and PostgreSQL, following a layered architecture and REST API principles.
 
-## Technology Stack
+## Tech Stack
 
-### Backend
-- Java 21
-- Spring Boot 4.2.0
-- Spring Data JPA
-- Hibernate
-- Maven
-- Jakarta Validation
-- REST APIs
-
-### Database
-- PostgreSQL 17
-- Docker
-
-### Development Tools
-- IntelliJ IDEA
-- Visual Studio Code
-- Docker Desktop
-- Postman
-- DBeaver
+- **Language:** Java 21
+- **Backend:** Spring Boot 4.2.0
+- **Build Tool:** Maven
+- **Database:** PostgreSQL 17
+- **ORM:** Spring Data JPA / Hibernate
+- **Validation:** Jakarta Bean Validation
+- **Containerization:** Docker
+- **API Testing:** Postman
 
 ## Project Architecture
 
-ShopSphere follows a layered backend architecture.
+ShopSphere follows a layered architecture:
 
 ```text
-Client (Postman / React / React Native)
-                  |
-                  v
-          REST Controller
-                  |
-                  v
-             Service
-                  |
-                  v
-            Repository
-                  |
-                  v
-        Hibernate / JPA
-                  |
-                  v
-           PostgreSQL
+Client
+  |
+  v
+Controller Layer
+  |
+  v
+Service Layer
+  |
+  v
+Repository Layer
+  |
+  v
+PostgreSQL Database
 ```
 
 ### Layer Responsibilities
 
 | Layer | Responsibility |
 |---|---|
-| Controller | Handles HTTP requests and API responses |
-| Service | Contains business logic and application rules |
+| Controller | Handles HTTP requests and responses |
+| Service | Contains business logic and transaction management |
 | Repository | Handles database operations |
-| Entity | Defines database entities and table mappings |
-| PostgreSQL | Stores application data |
+| Entity | Represents database tables |
+| DTO | Defines API request and response structures |
+| Exception | Handles application-specific exceptions |
+| Global Exception Handler | Provides centralized API error handling |
 
-Spring's Dependency Injection manages the relationships between these components.
-
-## Current Project Structure
+## Project Structure
 
 ```text
-shopsphere/
+src/main/java/com/shopsphere/
 │
-├── .mvn/
-├── src/
-│   ├── main/
-│   │   ├── java/
-│   │   │   └── com/
-│   │   │       └── shopsphere/
-│   │   │           ├── ShopsphereApplication.java
-│   │   │           │
-│   │   │           └── category/
-│   │   │               ├── Category.java
-│   │   │               ├── CategoryRepository.java
-│   │   │               ├── CategoryService.java
-│   │   │               └── CategoryController.java
-│   │   │
-│   │   └── resources/
-│   │       └── application.properties
+├── ShopsphereApplication.java
+│
+├── category/
+│   ├── Category.java
+│   ├── CategoryRepository.java
+│   ├── CategoryService.java
+│   ├── CategoryController.java
 │   │
-│   └── test/
+│   └── dto/
+│       ├── CategoryRequest.java
+│       └── CategoryResponse.java
 │
-├── mvnw
-├── mvnw.cmd
-├── pom.xml
-└── README.md
+└── common/
+    ├── dto/
+    │   └── ApiErrorResponse.java
+    │
+    └── exception/
+        ├── ResourceNotFoundException.java
+        ├── DuplicateResourceException.java
+        └── GlobalExceptionHandler.java
 ```
-
-## Prerequisites
-
-Install the following before running the application:
-
-- Java 21
-- Docker Desktop
-- Git
-- Visual Studio Code or IntelliJ IDEA
-
-Maven is included through the Maven Wrapper (`mvnw`), so a separate Maven installation is not required to run the project.
 
 ## Database Configuration
 
-ShopSphere uses PostgreSQL 17 running inside a Docker container.
-
-### Database Details
+ShopSphere uses PostgreSQL running inside Docker.
 
 | Configuration | Value |
 |---|---|
@@ -113,12 +83,10 @@ ShopSphere uses PostgreSQL 17 running inside a Docker container.
 | Password | shopsphere_pass |
 | Host | localhost |
 | Port | 5432 |
-| Container | shopsphere-postgres |
-| Docker Volume | shopsphere-postgres-data |
 
-### Create PostgreSQL Container
+**Note:** These are local development credentials. Do not use them in production. Keep real credentials outside version control.
 
-The container was created using:
+### Docker PostgreSQL Setup
 
 ```bash
 docker run --name shopsphere-postgres \
@@ -130,18 +98,14 @@ docker run --name shopsphere-postgres \
   -d postgres:17
 ```
 
-This command is for initial database setup only. Do not execute it again if the container already exists.
+### Application Configuration
 
-### Application Properties
-
-Location:
-
-`src/main/resources/application.properties`
+The database connection is configured in `src/main/resources/application.properties`.
 
 ```properties
 spring.application.name=shopsphere
 
-# PostgreSQL Configuration
+# PostgreSQL Database Configuration
 spring.datasource.url=jdbc:postgresql://localhost:5432/shopsphere
 spring.datasource.username=shopsphere_user
 spring.datasource.password=shopsphere_pass
@@ -156,45 +120,30 @@ spring.jpa.properties.hibernate.format_sql=true
 server.port=8080
 ```
 
-**Note:** These database credentials are for local development only. Use environment variables and secure secrets management before deploying to production.
-
 ## Running the Application
 
-Follow these steps whenever you want to start developing.
+### Prerequisites
 
-### 1. Start Docker Desktop
+- Java 21
+- Docker Desktop
+- PostgreSQL Docker container
+
+### Start PostgreSQL
 
 ```bash
 open -a Docker
-```
-
-Wait for Docker Desktop to finish starting.
-
-### 2. Start PostgreSQL
-
-```bash
 docker start shopsphere-postgres
 ```
 
-Verify the container:
+### Start Spring Boot
 
-```bash
-docker ps
-```
-
-### 3. Navigate to the Project
+Navigate to the project directory:
 
 ```bash
 cd ~/Developer/shopsphere/shopsphere
 ```
 
-Open the project in VS Code:
-
-```bash
-code .
-```
-
-### 4. Start Spring Boot
+Run the application:
 
 ```bash
 ./mvnw spring-boot:run
@@ -202,169 +151,155 @@ code .
 
 The backend runs at:
 
-```text
-http://localhost:8080
-```
+`http://localhost:8080`
 
-### 5. Stop the Application
+### Stop the Application
 
-Press `Control + C` in the terminal running Spring Boot.
+Stop Spring Boot using `Ctrl + C`.
 
-To stop PostgreSQL:
+Stop PostgreSQL:
 
 ```bash
 docker stop shopsphere-postgres
 ```
 
-Docker Desktop can then be quit if no longer needed.
+## Implemented Module: Category Management
 
-## Implemented Backend Module
+The Category module provides complete CRUD functionality.
 
-### Category Management
-
-The first backend module is Category Management.
-
-**Entity: Category.java**
-
-Represents the categories table.
-
-Fields:
+### Category Entity
 
 | Field | Type | Description |
 |---|---|---|
-| id | Long | Primary key, automatically generated |
-| name | String | Unique category name |
-| description | String | Category description |
+| id | Long | Primary key |
+| name | String | Required, unique, maximum 100 characters |
+| description | String | Optional, maximum 500 characters |
 | createdAt | LocalDateTime | Creation timestamp |
 | updatedAt | LocalDateTime | Last update timestamp |
 
-The entity uses JPA annotations and lifecycle callbacks to manage timestamps.
+### REST API Endpoints
 
-**Repository: CategoryRepository.java**
+Base URL: `/api/categories`
 
-Extends `JpaRepository<Category, Long>` and provides database operations.
+| Method | Endpoint | Description | HTTP Status |
+|---|---|---|---|
+| GET | `/api/categories` | Retrieve all categories | 200 |
+| GET | `/api/categories/{id}` | Retrieve category by ID | 200 |
+| POST | `/api/categories` | Create category | 201 |
+| PUT | `/api/categories/{id}` | Update category | 200 |
+| DELETE | `/api/categories/{id}` | Delete category | 204 |
 
-Additional method:
-
-```java
-boolean existsByNameIgnoreCase(String name);
-```
-
-**Service: CategoryService.java**
-
-Contains the category business logic:
-
-- Retrieve all categories.
-- Retrieve a category by ID.
-- Create a category.
-- Check for duplicate category names.
-- Update a category.
-- Delete a category.
-
-**Controller: CategoryController.java**
-
-Base API path:
-
-```text
-/api/categories
-```
-
-## Category REST API Endpoints
-
-| HTTP Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/categories` | Retrieve all categories |
-| GET | `/api/categories/{id}` | Retrieve category by ID |
-| POST | `/api/categories` | Create a category |
-| PUT | `/api/categories/{id}` | Update a category |
-| DELETE | `/api/categories/{id}` | Delete a category |
-
-### Example: Create Category
-
-**Request**
-
-```http
-POST http://localhost:8080/api/categories
-```
-
-Content-Type: `application/json`
-
-Request body:
+### Example Category Request
 
 ```json
 {
-  "name": "Electronics",
-  "description": "Electronic devices and accessories"
+  "name": "Electronics & Gadgets",
+  "description": "Electronic devices, gadgets and accessories"
 }
 ```
 
-The backend checks for duplicate category names before saving the category.
+### Example Category Response
+
+```json
+{
+  "id": 1,
+  "name": "Electronics & Gadgets",
+  "description": "Electronic devices, gadgets and accessories",
+  "createdAt": "2026-11-29T14:20:31.687315",
+  "updatedAt": "2026-11-29T14:24:12.812138"
+}
+```
+
+## Validation and Exception Handling
+
+ShopSphere implements centralized exception handling using Spring's `@RestControllerAdvice`.
+
+### Validation Rules
+
+- Category name cannot be blank.
+- Category name cannot exceed 100 characters.
+- Category description cannot exceed 500 characters.
+
+### Custom Exceptions
+
+| Exception | HTTP Status | Purpose |
+|---|---|---|
+| ResourceNotFoundException | 404 | Requested resource does not exist |
+| DuplicateResourceException | 409 | Duplicate resource detected |
+| MethodArgumentNotValidException | 400 | Request validation failed |
+
+### Standard Error Response
+
+```json
+{
+  "status": 404,
+  "error": "Not Found",
+  "message": "Category not found with ID: 99999",
+  "path": "/api/categories/99999",
+  "timestamp": "2026-11-29T14:56:11.062172"
+}
+```
+
+## Transaction Management
+
+Transaction management is implemented in the service layer using Spring's `@Transactional`.
+
+- Read operations use `@Transactional(readOnly = true)`.
+- Create, update, and delete operations use read-write transactions.
+- Database operations benefit from transaction boundaries and rollback behavior.
 
 ## Testing
 
-Run the project tests using:
+Run the Maven test lifecycle:
 
 ```bash
 ./mvnw clean test
 ```
 
-Postman is used to test REST API endpoints.
+API testing is performed using Postman.
+
+Verified scenarios include:
+
+- Category creation and retrieval
+- Category updates and deletion
+- Empty category name validation
+- Category not found handling
+- Duplicate category creation
+- Duplicate category name during updates
+- Correct HTTP response codes
 
 ## Development Progress
 
-### Completed
+- [x] Development environment setup on macOS
+- [x] Java 21 and Maven configuration
+- [x] Docker and PostgreSQL setup
+- [x] Spring Boot project initialization
+- [x] Database connectivity
+- [x] Category entity and repository
+- [x] Category service and controller
+- [x] Category CRUD APIs
+- [x] Request and response DTOs
+- [x] Request validation
+- [x] Custom exception classes
+- [x] Global exception handling
+- [x] REST-compliant HTTP status codes
+- [x] Duplicate validation for create and update
+- [x] Transaction management
+- [x] Postman API testing
 
-- [x] Mac development environment setup.
-- [x] Java 21 installation.
-- [x] Maven setup.
-- [x] Docker Desktop setup.
-- [x] PostgreSQL 17 container creation.
-- [x] Spring Boot project initialization.
-- [x] PostgreSQL database configuration.
-- [x] Category entity implementation.
-- [x] Category repository implementation.
-- [x] Category service implementation.
-- [x] Category REST controller implementation.
-- [x] Basic layered architecture setup.
+## Upcoming Development
 
-### Upcoming Development
-
-- [ ] Complete Category API testing.
-- [ ] Improve exception handling and HTTP responses.
-- [ ] Introduce DTOs and request validation.
-- [ ] Implement Product Management.
-- [ ] Implement User Management.
-- [ ] Implement Authentication and Authorization using JWT.
-- [ ] Implement Shopping Cart.
-- [ ] Implement Order Management.
-- [ ] Implement Payment Integration.
-- [ ] Develop React web frontend.
-- [ ] Develop React Native mobile application.
-
-## Future Architecture
-
-The planned architecture will allow multiple frontend applications to communicate with the same backend.
-
-```text
-             ShopSphere Backend
-             Spring Boot REST API
-                      |
-              PostgreSQL Database
-                      |
-          -------------------------
-          |                       |
-          v                       v
-    React Web App          React Native App
-```
-
-Both frontend applications will share the same backend services and database.
+- [ ] Product Management module
+- [ ] Product and Category relationship
+- [ ] Product CRUD APIs
+- [ ] User Management
+- [ ] Authentication and Authorization
+- [ ] Shopping Cart
+- [ ] Order Management
+- [ ] Payment Integration
+- [ ] React frontend
+- [ ] React Native mobile application
 
 ---
 
-**Project:** ShopSphere
-
-**Status:** Backend foundation and Category Management module implemented.
-
-**Backend Port:** 8080
-
-**Database Port:** 5432
+**ShopSphere** — Building a scalable e-commerce platform with Spring Boot and modern web technologies.
