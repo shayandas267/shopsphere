@@ -46,12 +46,15 @@ public class CategoryController {
             @PathVariable Long id,
             @Valid @RequestBody CategoryRequest request) {
 
-        return ResponseEntity.ok(categoryService.updateCategory(id, request));
+        CategoryResponse response = categoryService.updateCategory(id, request);
+
+        return ResponseEntity.ok(response);
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteCategory(@PathVariable Long id) {
         categoryService.deleteCategory(id);
+
         return ResponseEntity.noContent().build();
     }
 }

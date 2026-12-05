@@ -6,12 +6,10 @@ import com.shopsphere.category.dto.CategoryResponse;
 import com.shopsphere.common.exception.DuplicateResourceException;
 import com.shopsphere.common.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Service
-@Transactional
 public class CategoryService {
 
     private final CategoryRepository categoryRepository;
@@ -20,7 +18,6 @@ public class CategoryService {
         this.categoryRepository = categoryRepository;
     }
 
-    @Transactional(readOnly = true)
     public List<CategoryResponse> getAllCategories() {
         return categoryRepository.findAll()
                 .stream()
@@ -28,19 +25,18 @@ public class CategoryService {
                 .toList();
     }
 
-    @Transactional(readOnly = true)
     public CategoryResponse getCategoryById(Long id) {
         Category category = categoryRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Category not found with ID: " + id));
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Category not found with ID: " + id));
 
         return mapToResponse(category);
     }
 
     public CategoryResponse createCategory(CategoryRequest request) {
         if (categoryRepository.existsByNameIgnoreCase(request.getName())) {
-            throw new DuplicateResourceException(
-                    "Category already exists: " + request.getName());
+            throw new DuplicateResourceException("Category already exists");
         }
 
         Category category = new Category();
@@ -54,14 +50,9 @@ public class CategoryService {
 
     public CategoryResponse updateCategory(Long id, CategoryRequest request) {
         Category existingCategory = categoryRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Category not found with ID: " + id));
-
-        if (categoryRepository.existsByNameIgnoreCaseAndIdNot(
-                request.getName(), id)) {
-            throw new DuplicateResourceException(
-                    "Category already exists: " + request.getName());
-        }
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Category not found with ID: " + id));
 
         existingCategory.setName(request.getName());
         existingCategory.setDescription(request.getDescription());
@@ -73,8 +64,9 @@ public class CategoryService {
 
     public void deleteCategory(Long id) {
         Category category = categoryRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Category not found with ID: " + id));
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Category not found with ID: " + id));
 
         categoryRepository.delete(category);
     }
@@ -85,6 +77,7 @@ public class CategoryService {
                 category.getName(),
                 category.getDescription(),
                 category.getCreatedAt(),
-                category.getUpdatedAt());
+                category.getUpdatedAt()
+        );
     }
 }
