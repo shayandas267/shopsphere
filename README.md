@@ -1,25 +1,56 @@
 # ShopSphere – E-Commerce Backend
 
-ShopSphere is a learning project focused on building a scalable e-commerce backend using Java, Spring Boot, and PostgreSQL.
-
-The project follows a layered architecture and currently implements Category Management and Product Management with RESTful CRUD APIs.
+ShopSphere is a RESTful e-commerce backend application built using Spring Boot. It provides APIs for managing product categories, products, user registration, authentication, and role-based access control.
 
 ## Tech Stack
 
-| Technology | Purpose |
-|---|---|
-| Java 21 | Backend programming language |
-| Spring Boot 4.2.0 | Backend application framework |
-| Spring Web MVC | REST API development |
-| Spring Data JPA | Database operations |
-| Hibernate | ORM and entity management |
-| PostgreSQL 17 | Relational database |
-| Maven | Build and dependency management |
-| Docker | PostgreSQL containerization |
-| Jakarta Validation | Request validation |
-| Postman | API testing |
+- **Language:** Java 21
+- **Framework:** Spring Boot 4.2.0
+- **Build Tool:** Maven
+- **Database:** PostgreSQL 17
+- **ORM:** Spring Data JPA / Hibernate
+- **Security:** Spring Security
+- **Authentication:** JWT (JSON Web Token)
+- **Password Encryption:** BCrypt
+- **API Testing:** Postman
+- **Version Control:** Git & GitHub
 
-## Architecture
+## Features
+
+### 1. Category Management
+- Create a category.
+- Retrieve all categories.
+- Retrieve a category by ID.
+- Update category details.
+- Delete a category.
+- Validate category data.
+- Prevent duplicate category names.
+
+### 2. Product Management
+- Create a product.
+- Retrieve all products.
+- Retrieve a product by ID.
+- Update product details.
+- Delete a product.
+- Associate products with categories.
+- Manage product price and stock quantity.
+
+### 3. User Management
+- User registration.
+- User login.
+- Secure password storage using BCrypt.
+- Retrieve currently authenticated user details.
+
+### 4. Authentication & Authorization
+- JWT-based stateless authentication.
+- JWT access token generation and validation.
+- Role-based access control.
+- Two user roles: `CUSTOMER` and `ADMIN`.
+- Public registration automatically assigns the `CUSTOMER` role.
+- Protected endpoints require a valid JWT.
+- Administrative operations are restricted to `ADMIN`.
+
+## Project Architecture
 
 The application follows a layered architecture:
 
@@ -27,132 +58,127 @@ The application follows a layered architecture:
 Client / Postman
        |
        v
-Controller Layer
+   Controller
        |
        v
-Service Layer
+    Service
        |
        v
-Repository Layer
+   Repository
        |
        v
-Hibernate / JPA
-       |
-       v
-PostgreSQL
+   PostgreSQL
 ```
 
-### Layer Responsibilities
+**Layer Responsibilities:**
 
-- **Controller:** Handles HTTP requests, request validation, and HTTP responses.
-- **Service:** Contains business logic and DTO mapping.
-- **Repository:** Handles database operations through Spring Data JPA.
-- **Entity:** Represents database tables and relationships.
-- **DTO:** Controls the data received from and returned to clients.
-- **Global Exception Handler:** Handles application exceptions and produces consistent error responses.
+- **Controller:** Handles HTTP requests and responses.
+- **Service:** Contains business logic.
+- **Repository:** Handles database operations.
+- **Entity:** Represents database tables.
+- **DTO:** Controls request and response data.
+- **Security:** Handles authentication and authorization.
+- **Exception Handler:** Handles application errors globally.
 
 ## Project Structure
 
 ```text
-shopsphere/
+src/main/java/com/shopsphere/
 │
-├── src/
-│   ├── main/
-│   │   ├── java/
-│   │   │   └── com/
-│   │   │       └── shopsphere/
-│   │   │           │
-│   │   │           ├── ShopsphereApplication.java
-│   │   │           │
-│   │   │           ├── category/
-│   │   │           │   ├── Category.java
-│   │   │           │   ├── CategoryRepository.java
-│   │   │           │   ├── CategoryService.java
-│   │   │           │   ├── CategoryController.java
-│   │   │           │   └── dto/
-│   │   │           │       ├── CategoryRequest.java
-│   │   │           │       └── CategoryResponse.java
-│   │   │           │
-│   │   │           ├── product/
-│   │   │           │   ├── Product.java
-│   │   │           │   ├── ProductRepository.java
-│   │   │           │   ├── ProductService.java
-│   │   │           │   ├── ProductController.java
-│   │   │           │   └── dto/
-│   │   │           │       ├── ProductRequest.java
-│   │   │           │       └── ProductResponse.java
-│   │   │           │
-│   │   │           └── common/
-│   │   │               ├── dto/
-│   │   │               │   └── ApiErrorResponse.java
-│   │   │               └── exception/
-│   │   │                   ├── ResourceNotFoundException.java
-│   │   │                   ├── DuplicateResourceException.java
-│   │   │                   └── GlobalExceptionHandler.java
-│   │   │
-│   │   └── resources/
-│   │       └── application.properties
-│   │
-│   └── test/
+├── common/
+│   ├── dto/
+│   └── exception/
 │
-├── .mvn/
-├── mvnw
-├── pom.xml
-└── README.md
+├── category/
+│   ├── dto/
+│   ├── Category.java
+│   ├── CategoryRepository.java
+│   ├── CategoryService.java
+│   └── CategoryController.java
+│
+├── product/
+│   ├── dto/
+│   ├── Product.java
+│   ├── ProductRepository.java
+│   ├── ProductService.java
+│   └── ProductController.java
+│
+├── user/
+│   ├── dto/
+│   ├── User.java
+│   ├── Role.java
+│   ├── UserRepository.java
+│   ├── UserService.java
+│   ├── AuthController.java
+│   ├── SecurityConfig.java
+│   ├── PasswordConfig.java
+│   ├── CustomUserDetailsService.java
+│   ├── JwtConfig.java
+│   └── JwtService.java
+│
+└── ShopsphereApplication.java
 ```
 
 ## Database Configuration
 
-ShopSphere uses PostgreSQL 17 running inside Docker.
+ShopSphere uses PostgreSQL as its relational database.
 
-### Database Details
+**Database details:**
 
 | Property | Value |
 |---|---|
 | Database | shopsphere |
 | Username | shopsphere_user |
-| Password | shopsphere_pass |
-| Host | localhost |
 | Port | 5432 |
-| Container | shopsphere-postgres |
+| PostgreSQL Version | 17 |
 
-### PostgreSQL Docker Setup
+The database connection is configured in:
 
-Run this command only during the initial database setup:
+`src/main/resources/application.properties`
+
+### Start PostgreSQL using Docker
+
+Start Docker Desktop and run:
 
 ```bash
-docker run --name shopsphere-postgres \
-  -e POSTGRES_DB=shopsphere \
-  -e POSTGRES_USER=shopsphere_user \
-  -e POSTGRES_PASSWORD=shopsphere_pass \
-  -p 5432:5432 \
-  -v shopsphere-postgres-data:/var/lib/postgresql/data \
-  -d postgres:17
+docker start shopsphere-postgres
 ```
 
-The named Docker volume preserves database data when the container is stopped or removed.
+The PostgreSQL container uses a persistent Docker volume to retain database data.
 
-### application.properties
+## Environment Configuration
 
-```properties
-spring.application.name=shopsphere
+ShopSphere uses an environment variable to configure the JWT signing secret.
 
-# PostgreSQL Database Configuration
-spring.datasource.url=jdbc:postgresql://localhost:5432/shopsphere
-spring.datasource.username=shopsphere_user
-spring.datasource.password=shopsphere_pass
-spring.datasource.driver-class-name=org.postgresql.Driver
+Generate a secure secret:
 
-# Hibernate Configuration
-spring.jpa.hibernate.ddl-auto=update
-spring.jpa.show-sql=true
-spring.jpa.properties.hibernate.format_sql=true
-
-# Server Configuration
-server.port=8080
+```bash
+openssl rand -base64 32
 ```
 
-**Note:** These credentials are for local development. Use environment variables and secure secrets management for production.
+Add it to your `~/.zshrc` file:
+
+```bash
+export JWT_SECRET='your-generated-secret'
+```
+
+Reload the configuration:
+
+```bash
+source ~/.zshrc
+```
+
+Verify that the variable is available without printing its value:
+
+```bash
+if [ -n "$JWT_SECRET" ]; then
+  echo "JWT_SECRET available"
+else
+  echo "JWT_SECRET missing"
+fi
+```
+
+**Note:** Never commit your actual JWT secret to GitHub.
 
 ## Running the Application
 
@@ -161,225 +187,137 @@ server.port=8080
 - Java 21
 - Docker Desktop
 - Git
-- Postman (recommended)
 
-### 1. Start Docker Desktop
+### 1. Clone the repository
 
 ```bash
-open -a Docker
+git clone <your-repository-url>
+cd shopsphere
 ```
-
-Wait until Docker Desktop has started.
 
 ### 2. Start PostgreSQL
 
 ```bash
+open -a Docker
 docker start shopsphere-postgres
 ```
 
-If the container is already running, Docker will report that it is running.
-
-### 3. Navigate to the Project
+### 3. Load JWT configuration
 
 ```bash
-cd ~/Developer/shopsphere/shopsphere
+source ~/.zshrc
 ```
 
-### 4. Open the Project in VS Code
-
-```bash
-code .
-```
-
-### 5. Run the Application
+### 4. Run the application
 
 ```bash
 ./mvnw spring-boot:run
 ```
 
-The application will run at:
+The backend server runs at:
 
-```text
-http://localhost:8080
-```
+`http://localhost:8080`
 
-### 6. Stop the Application
+## API Endpoints
 
-Press:
+### Authentication APIs
 
-```text
-Ctrl + C
-```
-
-To stop PostgreSQL:
-
-```bash
-docker stop shopsphere-postgres
-```
-
-## Implemented Modules
-
-### 1. Category Management
-
-Category Management provides REST APIs to create, retrieve, update, and delete product categories.
-
-**Category Entity Fields**
-
-| Field | Description |
-|---|---|
-| id | Unique category identifier |
-| name | Category name |
-| description | Category description |
-| createdAt | Creation timestamp |
-| updatedAt | Last update timestamp |
-
-**API Endpoints**
-
-| HTTP Method | Endpoint | Description | Status |
+| Method | Endpoint | Description | Access |
 |---|---|---|---|
-| GET | `/api/categories` | Get all categories | 200 |
-| GET | `/api/categories/{id}` | Get category by ID | 200 |
-| POST | `/api/categories` | Create category | 201 |
-| PUT | `/api/categories/{id}` | Update category | 200 |
-| DELETE | `/api/categories/{id}` | Delete category | 204 |
+| POST | `/api/auth/register` | Register a new user | Public |
+| POST | `/api/auth/login` | Authenticate user | Public |
+| GET | `/api/auth/me` | Get current user details | Authenticated |
 
-### 2. Product Management
+### Category APIs
 
-Product Management provides REST APIs to manage products and associate them with existing categories.
-
-**Product Entity Fields**
-
-| Field | Description |
-|---|---|
-| id | Unique product identifier |
-| name | Product name |
-| description | Product description |
-| price | Product price |
-| stockQuantity | Available stock |
-| imageUrl | Product image URL |
-| category | Associated category |
-| createdAt | Creation timestamp |
-| updatedAt | Last update timestamp |
-
-**Product–Category Relationship**
-
-Each product belongs to one category, while one category can contain multiple products.
-
-The relationship is implemented using:
-
-```java
-@ManyToOne(fetch = FetchType.LAZY)
-@JoinColumn(name = "category_id", nullable = false)
-private Category category;
-```
-
-The frontend sends `categoryId` when creating or updating a product. The backend verifies that the category exists before associating it with the product.
-
-**API Endpoints**
-
-| HTTP Method | Endpoint | Description | Status |
+| Method | Endpoint | Description | Access |
 |---|---|---|---|
-| GET | `/api/products` | Get all products | 200 |
-| GET | `/api/products/{id}` | Get product by ID | 200 |
-| POST | `/api/products` | Create product | 201 |
-| PUT | `/api/products/{id}` | Update product | 200 |
-| DELETE | `/api/products/{id}` | Delete product | 204 |
+| GET | `/api/categories` | Get all categories | Public |
+| GET | `/api/categories/{id}` | Get category by ID | Public |
+| POST | `/api/categories` | Create category | ADMIN |
+| PUT | `/api/categories/{id}` | Update category | ADMIN |
+| DELETE | `/api/categories/{id}` | Delete category | ADMIN |
 
-## Exception Handling
+### Product APIs
 
-The project uses custom exceptions and a centralized `GlobalExceptionHandler`.
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| GET | `/api/products` | Get all products | Public |
+| GET | `/api/products/{id}` | Get product by ID | Public |
+| POST | `/api/products` | Create product | ADMIN |
+| PUT | `/api/products/{id}` | Update product | ADMIN |
+| DELETE | `/api/products/{id}` | Delete product | ADMIN |
 
-| Exception | HTTP Status | Description |
-|---|---|---|
-| ResourceNotFoundException | 404 Not Found | Requested resource does not exist |
-| DuplicateResourceException | 409 Conflict | Duplicate resource detected |
-| MethodArgumentNotValidException | 400 Bad Request | Request validation failed |
-| Unexpected Exception | 500 Internal Server Error | Unexpected application error |
+## Role-Based Access Control
 
-Errors are returned using a consistent `ApiErrorResponse` structure.
+ShopSphere supports two roles:
 
-Example:
+**CUSTOMER**
+- Register and log in.
+- View products.
+- View categories.
+- Access their own profile.
 
-```json
-{
-  "status": 404,
-  "error": "Not Found",
-  "message": "Category not found with ID: 999",
-  "path": "/api/categories/999",
-  "timestamp": "2026-12-05T11:09:59"
-}
+**ADMIN**
+- All CUSTOMER permissions.
+- Create, update, and delete products.
+- Create, update, and delete categories.
+
+Public registration always assigns the `CUSTOMER` role. ADMIN privileges must be assigned separately.
+
+## JWT Authentication Flow
+
+1. User registers with name, email, and password.
+2. Password is encrypted using BCrypt before storage.
+3. User logs in with registered credentials.
+4. Backend verifies the credentials.
+5. Backend generates a JWT access token.
+6. Client sends the token in subsequent protected requests.
+
+Use the following authorization header:
+
+```http
+Authorization: Bearer <your-access-token>
 ```
 
-## Validation
+JWT tokens expire after one hour.
 
-Jakarta Bean Validation is used to validate incoming request DTOs.
+## Error Handling
 
-Examples:
+The application uses a centralized global exception handler.
 
-- Required category and product names.
-- Maximum name and description lengths.
-- Positive product prices.
-- Non-negative stock quantities.
-- Required and positive category IDs.
+Common HTTP status codes:
 
-## Testing
+| Status Code | Description |
+|---|---|
+| 200 | OK |
+| 201 | Created |
+| 400 | Bad Request |
+| 401 | Unauthorized |
+| 403 | Forbidden |
+| 404 | Not Found |
+| 409 | Conflict |
+| 500 | Internal Server Error |
 
-Run the following command to clean, compile, and execute automated tests:
+## Running Tests
+
+Execute the following command:
 
 ```bash
 ./mvnw clean test
 ```
 
-Expected result:
+## Future Enhancements
 
-```text
-BUILD SUCCESS
-```
+- Shopping cart management.
+- Order management.
+- Payment integration.
+- Product search and filtering.
+- Pagination and sorting.
+- Inventory management.
+- Frontend integration using React.
+- Mobile application integration using React Native.
 
-API endpoints have also been tested using Postman.
+---
 
-## Development Progress
-
-- [x] Mac development environment setup
-- [x] Java 21 configuration
-- [x] Maven Wrapper setup
-- [x] Docker Desktop setup
-- [x] PostgreSQL 17 Docker container
-- [x] Spring Boot project initialization
-- [x] PostgreSQL integration
-- [x] Category Entity
-- [x] Category Repository
-- [x] Category Service
-- [x] Category Controller
-- [x] Category Request and Response DTOs
-- [x] Category request validation
-- [x] Custom exception handling
-- [x] Global exception handling
-- [x] Correct HTTP response status codes
-- [x] Product Entity
-- [x] Product Repository
-- [x] Product Request and Response DTOs
-- [x] Product Service
-- [x] Product Controller
-- [x] Product–Category relationship
-- [x] Product CRUD API testing
-
-## Upcoming Development
-
-- [ ] User Management
-- [ ] User Registration and Login
-- [ ] BCrypt Password Encryption
-- [ ] Spring Security
-- [ ] JWT Authentication
-- [ ] Role-Based Authorization (ADMIN / CUSTOMER)
-- [ ] Shopping Cart Management
-- [ ] Order Management
-- [ ] Payment Integration
-- [ ] React Frontend
-- [ ] React Native Mobile Application
-
-## Future Vision
-
-ShopSphere is being developed as a full-stack e-commerce platform with a Spring Boot backend, PostgreSQL database, and eventually web and mobile clients.
-
-The same backend APIs will be designed to support both the React web application and a future React Native mobile application.
+**ShopSphere** – Building a scalable e-commerce backend with Spring Boot.
