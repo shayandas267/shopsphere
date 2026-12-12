@@ -1,9 +1,8 @@
+# ShopSphere – E-Commerce Backend
 
-# ShopSphere - E-Commerce Backend
+ShopSphere is a RESTful e-commerce backend application built using Java and Spring Boot. It provides APIs for user management, product and category management, JWT-based authentication, shopping cart operations, and order processing.
 
-ShopSphere is a RESTful e-commerce backend application built using Spring Boot. It provides APIs for managing users, products, categories, authentication, authorization, and shopping carts.
-
-The project is being developed from scratch to understand and implement real-world backend development concepts using Java and Spring Boot.
+The project is being developed from scratch to understand and implement real-world backend development concepts and industry-standard practices.
 
 ## Tech Stack
 
@@ -85,10 +84,8 @@ Implemented user registration and user-related functionality.
 Implemented JWT-based authentication using Spring Security.
 
 **Features:**
-- User registration.
-- User login.
-- JWT token generation.
-- JWT token validation.
+- User registration and login.
+- JWT token generation and validation.
 - Stateless authentication.
 - Password verification using BCrypt.
 - Role-based authorization.
@@ -103,18 +100,7 @@ Implemented JWT-based authentication using Spring Security.
 | POST | `/api/auth/login` | Authenticate user and generate JWT |
 | GET | `/api/auth/me` | Get authenticated user details |
 
-**Security Rules:**
-
-| Resource | Access |
-|---|---|
-| Authentication APIs | Public |
-| GET Category APIs | Public |
-| GET Product APIs | Public |
-| Create/Update/Delete Categories | ADMIN |
-| Create/Update/Delete Products | ADMIN |
-| Cart APIs | Authenticated users |
-
-**Roles:**
+**Supported Roles:**
 - `CUSTOMER`
 - `ADMIN`
 
@@ -129,13 +115,13 @@ Implemented a user-specific shopping cart system.
 - Retrieve the authenticated user's cart.
 - Add products to the cart.
 - Automatically increase quantity when the same product is added again.
-- Update the quantity of cart items.
+- Update cart item quantities.
 - Remove individual products from the cart.
 - Clear all cart items.
 - Calculate individual item subtotals.
 - Calculate the total cart amount.
 - Validate product availability and stock quantity.
-- Ensure each user can manage only their own cart.
+- Ensure users can manage only their own carts.
 
 **API Endpoints:**
 
@@ -172,11 +158,46 @@ Request Body:
 }
 ```
 
-**Cart Response Example**
+### 6. Order Management
+
+Implemented an order processing system that allows authenticated customers to place orders using their shopping carts.
+
+**Features:**
+- Place orders directly from the customer's cart.
+- Automatically generate order records.
+- Store individual order items.
+- Preserve product names and prices at the time of purchase.
+- Calculate individual item subtotals and total order amount.
+- Validate product stock before placing an order.
+- Automatically deduct purchased quantities from product stock.
+- Automatically clear the shopping cart after successful order placement.
+- Retrieve all orders belonging to the authenticated customer.
+- Retrieve a specific order belonging to the authenticated customer.
+- Cancel eligible orders.
+- Restore product stock when an order is cancelled.
+- Preserve cancelled orders and their order history.
+
+**Customer API Endpoints:**
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/orders` | Place a new order from cart |
+| GET | `/api/orders` | Retrieve customer's orders |
+| GET | `/api/orders/{orderId}` | Retrieve a specific customer order |
+| PUT | `/api/orders/{orderId}/cancel` | Cancel an eligible order |
+
+**Place Order**
+
+`POST /api/orders`
+
+No request body is required. The application uses the authenticated user's cart.
+
+**Order Response Example:**
 
 ```json
 {
-  "cartId": 1,
+  "orderId": 1,
+  "status": "PENDING",
   "items": [
     {
       "productId": 2,
@@ -186,47 +207,119 @@ Request Body:
       "subtotal": 159998.00
     }
   ],
-  "totalAmount": 159998.00,
-  "createdAt": "2026-12-06T10:00:00",
-  "updatedAt": "2026-12-06T10:30:00"
+  "totalAmount": 159998.00
 }
 ```
 
-### Cart Database Relationships
+**Order Cancellation Rules:**
+- Orders with `PENDING` or `CONFIRMED` status can be cancelled.
+- Orders with `SHIPPED` or `DELIVERED` status cannot be cancelled.
+- Cancelled orders cannot be cancelled again.
+- Product stock is restored when an eligible order is cancelled.
+- Order records are retained for order history.
 
-- One User has one Cart.
-- One Cart can contain multiple CartItems.
-- Each CartItem references one Product.
-- A unique constraint prevents duplicate entries for the same product in a cart.
-- Removing cart items also removes their associated database records.
+### 7. Admin Order Management
+
+Implemented administrative functionality for managing customer orders.
+
+**Features:**
+- Retrieve all customer orders.
+- View orders across all customers.
+- Update order status.
+- Validate allowed order status transitions.
+- Restrict administrative operations to ADMIN users.
+
+**Admin API Endpoints:**
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/orders/admin` | Retrieve all customer orders |
+| PATCH | `/api/orders/admin/{orderId}/status` | Update order status |
+
+**Update Order Status**
+
+`PATCH /api/orders/admin/1/status`
+
+Request Body:
+
+```json
+{
+  "status": "CONFIRMED"
+}
+```
+
+**Supported Order Statuses:**
+
+- `PENDING`
+- `CONFIRMED`
+- `SHIPPED`
+- `DELIVERED`
+- `CANCELLED`
+
+**Allowed Status Transitions:**
+
+| Current Status | Allowed Next Status |
+|---|---|
+| PENDING | CONFIRMED |
+| CONFIRMED | SHIPPED |
+| SHIPPED | DELIVERED |
+| DELIVERED | None |
+| CANCELLED | None |
+
+Invalid status transitions are rejected.
+
+## Security Rules
+
+The application uses Spring Security and JWT-based authentication to protect APIs.
+
+| Resource | Access |
+|---|---|
+| Authentication APIs | Public |
+| GET Category APIs | Public |
+| GET Product APIs | Public |
+| Create/Update/Delete Categories | ADMIN |
+| Create/Update/Delete Products | ADMIN |
+| Cart APIs | Authenticated users |
+| Customer Order APIs | Authenticated users |
+| Admin Order APIs | ADMIN |
+
+Customers can access only their own carts and orders. Administrative order operations are restricted to users with the ADMIN role.
 
 ## Database Design
 
-The application currently uses PostgreSQL with Hibernate/JPA for database persistence.
+ShopSphere currently uses PostgreSQL with Hibernate/JPA for database persistence.
 
-Main entities:
-
+**Main Entities:**
 - User
 - Category
 - Product
 - Cart
 - CartItem
+- Order
+- OrderItem
 
-Entity relationships:
-
+**Entity Relationships:**
 - A Category can have multiple Products.
 - A User can have one Cart.
-- A Cart can have multiple CartItems.
+- A Cart can contain multiple CartItems.
 - Each CartItem references one Product.
+- A User can have multiple Orders.
+- An Order can contain multiple OrderItems.
+- Each OrderItem references one Product.
 
 ## Exception Handling & Validation
 
-- Centralized global exception handling.
+Implemented centralized exception handling and request validation.
+
+**Features:**
+- Global exception handling using `@RestControllerAdvice`.
+- Resource-not-found handling.
+- Duplicate-resource handling.
 - Request validation using Jakarta Bean Validation.
 - Meaningful error responses.
-- Resource-not-found handling.
-- Validation of required fields and quantity constraints.
-- Product stock validation during cart operations.
+- Product stock validation.
+- Invalid order operation handling.
+- HTTP `404 NOT FOUND`, `400 BAD REQUEST`, `409 CONFLICT`, and `500 INTERNAL SERVER ERROR` responses.
 
 ## Project Structure
 
@@ -264,11 +357,21 @@ src/main/java/com/shopsphere/
 │   ├── CartController.java
 │   └── dto/
 │
+├── order/
+│   ├── Order.java
+│   ├── OrderItem.java
+│   ├── OrderStatus.java
+│   ├── OrderRepository.java
+│   ├── OrderService.java
+│   ├── OrderController.java
+│   └── dto/
+│
 └── common/
-    └── exception/
+    ├── exception/
+    └── dto/
 ```
 
-*Note: The structure above represents the main module organization.*
+*Note: This represents the main module organization.*
 
 ## Prerequisites
 
@@ -284,14 +387,14 @@ Make sure you have the following installed:
 
 ShopSphere uses PostgreSQL.
 
-The current database configuration in `application.properties`:
+Configure the database in `src/main/resources/application.properties`:
 
 ```properties
 spring.application.name=shopsphere
 
 spring.datasource.url=jdbc:postgresql://localhost:5432/shopsphere
 spring.datasource.username=shopsphere_user
-spring.datasource.password=shopsphere_pass
+spring.datasource.password=YOUR_DATABASE_PASSWORD
 spring.datasource.driver-class-name=org.postgresql.Driver
 
 spring.jpa.hibernate.ddl-auto=update
@@ -301,6 +404,8 @@ spring.jpa.properties.hibernate.format_sql=true
 server.port=8080
 ```
 
+Replace `YOUR_DATABASE_PASSWORD` with your configured PostgreSQL password.
+
 ## Running the Project
 
 ### 1. Clone the Repository
@@ -309,6 +414,8 @@ server.port=8080
 git clone <your-repository-url>
 cd shopsphere
 ```
+
+Navigate into the project directory containing `pom.xml` and `mvnw` if necessary.
 
 ### 2. Start Docker Desktop
 
@@ -328,13 +435,21 @@ If you haven't created the container yet:
 docker run --name shopsphere-postgres \
   -e POSTGRES_DB=shopsphere \
   -e POSTGRES_USER=shopsphere_user \
-  -e POSTGRES_PASSWORD=shopsphere_pass \
+  -e POSTGRES_PASSWORD=YOUR_DATABASE_PASSWORD \
   -p 5432:5432 \
   -v shopsphere-postgres-data:/var/lib/postgresql/data \
   -d postgres:17
 ```
 
-### 4. Run the Spring Boot Application
+Use the same password in `application.properties`.
+
+### 4. Configure JWT Secret
+
+Set the `JWT_SECRET` environment variable using the secret expected by the application's JWT configuration.
+
+Do not commit your actual JWT secret to GitHub.
+
+### 5. Run the Spring Boot Application
 
 From the project root directory:
 
@@ -344,9 +459,7 @@ From the project root directory:
 
 The application will start at:
 
-```text
-http://localhost:8080
-```
+`http://localhost:8080`
 
 ## Running Tests
 
@@ -356,7 +469,7 @@ Run the following command:
 ./mvnw clean test
 ```
 
-## API Testing
+## API Testing with Postman
 
 Use Postman to test the REST APIs.
 
@@ -364,10 +477,12 @@ For protected endpoints:
 
 1. Register a user.
 2. Login using the registered credentials.
-3. Copy the generated JWT token.
+3. Copy the generated JWT access token.
 4. Select Bearer Token in Postman Authorization.
 5. Paste the JWT token.
 6. Send requests to protected endpoints.
+
+For ADMIN endpoints, use an account with the ADMIN role.
 
 ## Development Progress
 
@@ -381,20 +496,25 @@ For protected endpoints:
 - [x] Global Exception Handling
 - [x] Request Validation
 - [x] Cart Management
-- [ ] Order Management
+- [x] Order Management
+- [x] Order Cancellation
+- [x] Admin Order Management
 - [ ] Payment Integration
 - [ ] Order Tracking
+- [ ] Product Search and Filtering
+- [ ] Pagination and Sorting
+- [ ] Automated Unit and Integration Testing
 
 ## Future Enhancements
 
-- Order Management
 - Payment Gateway Integration
-- Order History
-- Order Status Tracking
+- Order Tracking
+- Order History Improvements
 - Product Search and Filtering
 - Pagination and Sorting
 - Inventory Management Improvements
 - Unit and Integration Testing
+- React Native Mobile Application
 
 ---
 
