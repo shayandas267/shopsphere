@@ -1,8 +1,6 @@
 # ShopSphere – E-Commerce Backend
 
-ShopSphere is a RESTful e-commerce backend application built using Java and Spring Boot. It provides APIs for user management, product and category management, JWT-based authentication, shopping cart operations, and order processing.
-
-The project is being developed from scratch to understand and implement real-world backend development concepts and industry-standard practices.
+ShopSphere is a RESTful e-commerce backend application built using Spring Boot and PostgreSQL. It provides user authentication, product and category management, shopping cart functionality, order processing, admin operations, and Razorpay payment integration.
 
 ## Tech Stack
 
@@ -11,511 +9,293 @@ The project is being developed from scratch to understand and implement real-wor
 - **Build Tool:** Maven
 - **Database:** PostgreSQL 17
 - **ORM:** Spring Data JPA / Hibernate
-- **Security:** Spring Security
-- **Authentication:** JWT (JSON Web Token)
-- **Password Encryption:** BCrypt
+- **Security:** Spring Security, JWT, BCrypt
+- **Payment Gateway:** Razorpay
+- **Containerization:** Docker
 - **API Testing:** Postman
 - **Version Control:** Git & GitHub
-- **Containerization:** Docker
 
-## Implemented Modules
+## Features
 
-### 1. Category Management
-
-Implemented CRUD operations for managing product categories.
-
-**Features:**
-- Create a category.
-- Retrieve all categories.
-- Retrieve a category by ID.
-- Update an existing category.
-- Delete a category.
-- Validate category input.
-- Automatically maintain creation and update timestamps.
-
-**API Endpoints:**
-
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/categories` | Get all categories |
-| GET | `/api/categories/{id}` | Get category by ID |
-| POST | `/api/categories` | Create category |
-| PUT | `/api/categories/{id}` | Update category |
-| DELETE | `/api/categories/{id}` | Delete category |
-
-### 2. Product Management
-
-Implemented CRUD operations for managing products.
-
-**Features:**
-- Create products.
-- Retrieve all products.
-- Retrieve a product by ID.
-- Update product details.
-- Delete products.
-- Associate products with categories.
-- Manage product prices and stock quantities.
-- Validate product information.
-
-**API Endpoints:**
-
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/products` | Get all products |
-| GET | `/api/products/{id}` | Get product by ID |
-| POST | `/api/products` | Create product |
-| PUT | `/api/products/{id}` | Update product |
-| DELETE | `/api/products/{id}` | Delete product |
-
-### 3. User Management
-
-Implemented user registration and user-related functionality.
-
-**Features:**
-- Register new users.
-- Store user information.
-- Encrypt passwords using BCrypt.
-- Assign CUSTOMER role by default during registration.
-- Support CUSTOMER and ADMIN roles.
-- Retrieve authenticated user information.
-
-### 4. Authentication & Authorization
-
-Implemented JWT-based authentication using Spring Security.
-
-**Features:**
+### 1. Authentication & Authorization
 - User registration and login.
-- JWT token generation and validation.
-- Stateless authentication.
-- Password verification using BCrypt.
+- JWT-based authentication.
+- Password encryption using BCrypt.
 - Role-based authorization.
-- Secure protected API endpoints.
-- Retrieve currently authenticated user details.
+- CUSTOMER and ADMIN roles.
+- Stateless authentication.
 
-**API Endpoints:**
+### 2. User Management
+- User registration.
+- User authentication.
+- User information management.
+- Role-based access control.
 
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/api/auth/register` | Register a new user |
-| POST | `/api/auth/login` | Authenticate user and generate JWT |
-| GET | `/api/auth/me` | Get authenticated user details |
+### 3. Category Management
+- Create categories.
+- Retrieve categories.
+- Update categories.
+- Delete categories.
+- Request validation.
+- Duplicate category prevention.
 
-**Supported Roles:**
-- `CUSTOMER`
-- `ADMIN`
-
-JWT tokens expire after one hour.
+### 4. Product Management
+- Create products.
+- Retrieve products.
+- Update products.
+- Delete products.
+- Product-category association.
+- Price and stock management.
+- Stock availability validation.
 
 ### 5. Cart Management
-
-Implemented a user-specific shopping cart system.
-
-**Features:**
-- Automatically create a cart for a user when needed.
-- Retrieve the authenticated user's cart.
-- Add products to the cart.
-- Automatically increase quantity when the same product is added again.
-- Update cart item quantities.
-- Remove individual products from the cart.
-- Clear all cart items.
-- Calculate individual item subtotals.
-- Calculate the total cart amount.
-- Validate product availability and stock quantity.
-- Ensure users can manage only their own carts.
-
-**API Endpoints:**
-
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/cart` | Retrieve current user's cart |
-| POST | `/api/cart/items` | Add a product to cart |
-| PUT | `/api/cart/items/{productId}` | Update cart item quantity |
-| DELETE | `/api/cart/items/{productId}` | Remove a product from cart |
-| DELETE | `/api/cart` | Clear all cart items |
-
-**Add Product to Cart**
-
-`POST /api/cart/items`
-
-Request Body:
-
-```json
-{
-  "productId": 2,
-  "quantity": 2
-}
-```
-
-**Update Cart Item**
-
-`PUT /api/cart/items/{productId}`
-
-Request Body:
-
-```json
-{
-  "quantity": 5
-}
-```
+- Retrieve authenticated user's cart.
+- Add products to cart.
+- Update item quantities.
+- Remove individual cart items.
+- Clear the cart.
+- Automatic subtotal and total calculation.
+- Stock availability validation.
 
 ### 6. Order Management
-
-Implemented an order processing system that allows authenticated customers to place orders using their shopping carts.
-
-**Features:**
-- Place orders directly from the customer's cart.
-- Automatically generate order records.
-- Store individual order items.
-- Preserve product names and prices at the time of purchase.
-- Calculate individual item subtotals and total order amount.
-- Validate product stock before placing an order.
-- Automatically deduct purchased quantities from product stock.
-- Automatically clear the shopping cart after successful order placement.
-- Retrieve all orders belonging to the authenticated customer.
-- Retrieve a specific order belonging to the authenticated customer.
-- Cancel eligible orders.
-- Restore product stock when an order is cancelled.
-- Preserve cancelled orders and their order history.
-
-**Customer API Endpoints:**
-
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/api/orders` | Place a new order from cart |
-| GET | `/api/orders` | Retrieve customer's orders |
-| GET | `/api/orders/{orderId}` | Retrieve a specific customer order |
-| PUT | `/api/orders/{orderId}/cancel` | Cancel an eligible order |
-
-**Place Order**
-
-`POST /api/orders`
-
-No request body is required. The application uses the authenticated user's cart.
-
-**Order Response Example:**
-
-```json
-{
-  "orderId": 1,
-  "status": "PENDING",
-  "items": [
-    {
-      "productId": 2,
-      "productName": "iPhone 17",
-      "price": 79999.00,
-      "quantity": 2,
-      "subtotal": 159998.00
-    }
-  ],
-  "totalAmount": 159998.00
-}
-```
-
-**Order Cancellation Rules:**
-- Orders with `PENDING` or `CONFIRMED` status can be cancelled.
-- Orders with `SHIPPED` or `DELIVERED` status cannot be cancelled.
-- Cancelled orders cannot be cancelled again.
-- Product stock is restored when an eligible order is cancelled.
-- Order records are retained for order history.
+- Place orders using cart items.
+- Retrieve customer orders.
+- Retrieve individual order details.
+- Cancel pending orders.
+- Store product name and price snapshots.
+- Maintain order statuses:
+  - PENDING
+  - CONFIRMED
+  - SHIPPED
+  - DELIVERED
+  - CANCELLED
 
 ### 7. Admin Order Management
-
-Implemented administrative functionality for managing customer orders.
-
-**Features:**
 - Retrieve all customer orders.
-- View orders across all customers.
-- Update order status.
-- Validate allowed order status transitions.
-- Restrict administrative operations to ADMIN users.
+- Update order statuses.
+- Manage order processing.
+- Role-based access restricted to ADMIN.
 
-**Admin API Endpoints:**
+### 8. Razorpay Payment Integration
+- Create Razorpay payment orders.
+- Generate payment records in PostgreSQL.
+- Verify Razorpay payment signatures.
+- Fetch and validate payment details from Razorpay.
+- Validate payment amount and currency.
+- Handle successful payments.
+- Record failed payment attempts.
+- Deduct product stock after successful payment.
+- Confirm orders after successful payment.
+- Clear the shopping cart after successful payment.
+- Support Razorpay Test Mode.
 
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/orders/admin` | Retrieve all customer orders |
-| PATCH | `/api/orders/admin/{orderId}/status` | Update order status |
+**Payment Flow:**
 
-**Update Order Status**
+1. Customer places an order.
+2. ShopSphere creates a Razorpay order.
+3. Payment details are stored in the database.
+4. Customer completes payment through Razorpay Checkout.
+5. Backend verifies the payment signature.
+6. Backend validates payment details with Razorpay.
+7. Payment status is updated to SUCCESS.
+8. Order status changes to CONFIRMED.
+9. Product stock is deducted.
+10. Shopping cart is cleared.
 
-`PATCH /api/orders/admin/1/status`
-
-Request Body:
-
-```json
-{
-  "status": "CONFIRMED"
-}
-```
-
-**Supported Order Statuses:**
-
-- `PENDING`
-- `CONFIRMED`
-- `SHIPPED`
-- `DELIVERED`
-- `CANCELLED`
-
-**Allowed Status Transitions:**
-
-| Current Status | Allowed Next Status |
-|---|---|
-| PENDING | CONFIRMED |
-| CONFIRMED | SHIPPED |
-| SHIPPED | DELIVERED |
-| DELIVERED | None |
-| CANCELLED | None |
-
-Invalid status transitions are rejected.
-
-## Security Rules
-
-The application uses Spring Security and JWT-based authentication to protect APIs.
-
-| Resource | Access |
-|---|---|
-| Authentication APIs | Public |
-| GET Category APIs | Public |
-| GET Product APIs | Public |
-| Create/Update/Delete Categories | ADMIN |
-| Create/Update/Delete Products | ADMIN |
-| Cart APIs | Authenticated users |
-| Customer Order APIs | Authenticated users |
-| Admin Order APIs | ADMIN |
-
-Customers can access only their own carts and orders. Administrative order operations are restricted to users with the ADMIN role.
-
-## Database Design
-
-ShopSphere currently uses PostgreSQL with Hibernate/JPA for database persistence.
-
-**Main Entities:**
-- User
-- Category
-- Product
-- Cart
-- CartItem
-- Order
-- OrderItem
-
-**Entity Relationships:**
-- A Category can have multiple Products.
-- A User can have one Cart.
-- A Cart can contain multiple CartItems.
-- Each CartItem references one Product.
-- A User can have multiple Orders.
-- An Order can contain multiple OrderItems.
-- Each OrderItem references one Product.
-
-## Exception Handling & Validation
-
-Implemented centralized exception handling and request validation.
-
-**Features:**
-- Global exception handling using `@RestControllerAdvice`.
-- Resource-not-found handling.
-- Duplicate-resource handling.
-- Request validation using Jakarta Bean Validation.
-- Meaningful error responses.
-- Product stock validation.
-- Invalid order operation handling.
-- HTTP `404 NOT FOUND`, `400 BAD REQUEST`, `409 CONFLICT`, and `500 INTERNAL SERVER ERROR` responses.
+Note: Razorpay Checkout frontend integration is planned for a later phase. Payment failure endpoint implementation is complete; end-to-end failure testing is pending Checkout integration.
 
 ## Project Structure
 
 ```text
 src/main/java/com/shopsphere/
 │
-├── category/
-│   ├── Category.java
-│   ├── CategoryRepository.java
-│   ├── CategoryService.java
-│   ├── CategoryController.java
-│   └── dto/
-│
-├── product/
-│   ├── Product.java
-│   ├── ProductRepository.java
-│   ├── ProductService.java
-│   ├── ProductController.java
-│   └── dto/
-│
-├── user/
-│   ├── User.java
-│   ├── UserRepository.java
-│   ├── UserService.java
-│   ├── UserController.java
-│   ├── SecurityConfig.java
-│   └── dto/
-│
 ├── cart/
-│   ├── Cart.java
-│   ├── CartItem.java
-│   ├── CartRepository.java
-│   ├── CartItemRepository.java
-│   ├── CartService.java
-│   ├── CartController.java
-│   └── dto/
-│
+├── category/
+├── common/
+│   ├── dto/
+│   └── exception/
 ├── order/
-│   ├── Order.java
-│   ├── OrderItem.java
-│   ├── OrderStatus.java
-│   ├── OrderRepository.java
-│   ├── OrderService.java
-│   ├── OrderController.java
 │   └── dto/
+├── payment/
+│   ├── dto/
+│   ├── Payment.java
+│   ├── PaymentController.java
+│   ├── PaymentService.java
+│   ├── PaymentRepository.java
+│   ├── PaymentStatus.java
+│   └── RazorpayConfig.java
+├── product/
+├── user/
 │
-└── common/
-    ├── exception/
-    └── dto/
+└── ShopsphereApplication.java
 ```
-
-*Note: This represents the main module organization.*
 
 ## Prerequisites
 
-Make sure you have the following installed:
+Make sure the following are installed:
 
 - Java 21
 - Docker Desktop
 - Git
-- PostgreSQL 17 (or use Docker)
+- Maven (or use the included Maven Wrapper)
 - Postman
 
-## Database Configuration
+## Database Setup
 
-ShopSphere uses PostgreSQL.
+ShopSphere uses PostgreSQL running inside Docker.
 
-Configure the database in `src/main/resources/application.properties`:
+Start Docker Desktop:
+
+```bash
+open -a Docker
+```
+
+Start the PostgreSQL container:
+
+```bash
+docker start shopsphere-postgres
+```
+
+Database configuration:
+
+| Property | Value |
+|---|---|
+| Database | shopsphere |
+| Username | shopsphere_user |
+| Port | 5432 |
+| PostgreSQL Version | 17 |
+
+## Environment Variables
+
+Configure the following environment variables in your shell configuration (`~/.zshrc`).
+
+```bash
+export JWT_SECRET="YOUR_JWT_SECRET"
+
+export RAZORPAY_KEY_ID="YOUR_RAZORPAY_KEY_ID"
+export RAZORPAY_KEY_SECRET="YOUR_RAZORPAY_KEY_SECRET"
+```
+
+Load the variables:
+
+```bash
+source ~/.zshrc
+```
+
+**Important:** Never commit actual API keys, JWT secrets, or other credentials to GitHub.
+
+## Application Configuration
+
+The application uses the following configuration in `application.properties`:
 
 ```properties
-spring.application.name=shopsphere
-
 spring.datasource.url=jdbc:postgresql://localhost:5432/shopsphere
 spring.datasource.username=shopsphere_user
 spring.datasource.password=YOUR_DATABASE_PASSWORD
-spring.datasource.driver-class-name=org.postgresql.Driver
 
 spring.jpa.hibernate.ddl-auto=update
 spring.jpa.show-sql=true
 spring.jpa.properties.hibernate.format_sql=true
 
 server.port=8080
+
+razorpay.key-id=${RAZORPAY_KEY_ID}
+razorpay.key-secret=${RAZORPAY_KEY_SECRET}
 ```
 
-Replace `YOUR_DATABASE_PASSWORD` with your configured PostgreSQL password.
+Configure the database password according to your local PostgreSQL setup.
 
-## Running the Project
+## Run the Application
 
-### 1. Clone the Repository
+Navigate to the project directory:
 
 ```bash
-git clone <your-repository-url>
-cd shopsphere
+cd ~/shopsphere/shopsphere
 ```
 
-Navigate into the project directory containing `pom.xml` and `mvnw` if necessary.
-
-### 2. Start Docker Desktop
-
-Make sure Docker Desktop is running.
-
-### 3. Start PostgreSQL Container
-
-If the PostgreSQL container already exists:
+Compile the project:
 
 ```bash
-docker start shopsphere-postgres
+./mvnw clean compile
 ```
 
-If you haven't created the container yet:
-
-```bash
-docker run --name shopsphere-postgres \
-  -e POSTGRES_DB=shopsphere \
-  -e POSTGRES_USER=shopsphere_user \
-  -e POSTGRES_PASSWORD=YOUR_DATABASE_PASSWORD \
-  -p 5432:5432 \
-  -v shopsphere-postgres-data:/var/lib/postgresql/data \
-  -d postgres:17
-```
-
-Use the same password in `application.properties`.
-
-### 4. Configure JWT Secret
-
-Set the `JWT_SECRET` environment variable using the secret expected by the application's JWT configuration.
-
-Do not commit your actual JWT secret to GitHub.
-
-### 5. Run the Spring Boot Application
-
-From the project root directory:
+Run the application:
 
 ```bash
 ./mvnw spring-boot:run
 ```
 
-The application will start at:
+Application URL:
 
-`http://localhost:8080`
-
-## Running Tests
-
-Run the following command:
-
-```bash
-./mvnw clean test
+```text
+http://localhost:8080
 ```
 
-## API Testing with Postman
+## Payment API Endpoints
 
-Use Postman to test the REST APIs.
+All payment endpoints require JWT authentication.
 
-For protected endpoints:
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/payments/orders/{orderId}` | Create Razorpay payment order |
+| POST | `/api/payments/verify` | Verify successful payment |
+| POST | `/api/payments/failure` | Record failed payment |
 
-1. Register a user.
-2. Login using the registered credentials.
-3. Copy the generated JWT access token.
-4. Select Bearer Token in Postman Authorization.
-5. Paste the JWT token.
-6. Send requests to protected endpoints.
+### Create Payment
 
-For ADMIN endpoints, use an account with the ADMIN role.
+```http
+POST /api/payments/orders/{orderId}
+```
 
-## Development Progress
+Creates a Razorpay order for an authenticated customer's pending ShopSphere order.
 
-- [x] Project setup
-- [x] PostgreSQL database integration
-- [x] Category Management
-- [x] Product Management
-- [x] User Management
-- [x] JWT Authentication
-- [x] Role-Based Authorization
-- [x] Global Exception Handling
-- [x] Request Validation
-- [x] Cart Management
-- [x] Order Management
-- [x] Order Cancellation
-- [x] Admin Order Management
-- [ ] Payment Integration
-- [ ] Order Tracking
-- [ ] Product Search and Filtering
-- [ ] Pagination and Sorting
-- [ ] Automated Unit and Integration Testing
+### Verify Payment
+
+```http
+POST /api/payments/verify
+```
+
+Verifies the Razorpay payment signature and validates the payment details before confirming the ShopSphere order.
+
+### Record Payment Failure
+
+```http
+POST /api/payments/failure
+```
+
+Records a failed payment after validating its details against Razorpay.
+
+## Exception Handling
+
+The application provides centralized exception handling for:
+
+- Resource not found – HTTP 404
+- Duplicate resource – HTTP 409
+- Validation errors – HTTP 400
+- Illegal argument errors – HTTP 409
+- Unexpected server errors – HTTP 500
+
+## Security
+
+- JWT-based authentication.
+- BCrypt password hashing.
+- Stateless session management.
+- Role-based endpoint authorization.
+- Protected customer and admin APIs.
+- Razorpay payment signature verification.
+- Server-side payment validation.
 
 ## Future Enhancements
 
-- Payment Gateway Integration
-- Order Tracking
-- Order History Improvements
-- Product Search and Filtering
-- Pagination and Sorting
-- Inventory Management Improvements
-- Unit and Integration Testing
-- React Native Mobile Application
+- React Native mobile application.
+- React-based frontend.
+- Razorpay Checkout frontend integration.
+- Automated payment failure and retry testing.
+- Order tracking.
+- Product reviews and ratings.
+- Email notifications.
+- Automated unit and integration testing.
 
----
+## License
 
-**ShopSphere** – Building a scalable e-commerce backend using Java and Spring Boot.
+This project is developed for learning and educational purposes.

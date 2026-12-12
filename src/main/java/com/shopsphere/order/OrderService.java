@@ -4,7 +4,6 @@ package com.shopsphere.order;
 import com.shopsphere.cart.Cart;
 import com.shopsphere.cart.CartItem;
 import com.shopsphere.cart.CartRepository;
-import com.shopsphere.cart.CartService;
 import com.shopsphere.common.exception.ResourceNotFoundException;
 import com.shopsphere.order.dto.OrderItemResponse;
 import com.shopsphere.order.dto.OrderResponse;
@@ -23,200 +22,200 @@ import java.util.List;
 @Transactional
 public class OrderService {
 
-        private final OrderRepository orderRepository;
-        private final CartRepository cartRepository;
-        private final UserRepository userRepository;
-        private final ProductRepository productRepository;
-        private final CartService cartService;
+    private final OrderRepository orderRepository;
+    private final CartRepository cartRepository;
+    private final UserRepository userRepository;
+    private final ProductRepository productRepository;
 
-        public OrderService(
-                        OrderRepository orderRepository,
-                        CartRepository cartRepository,
-                        UserRepository userRepository,
-                        ProductRepository productRepository,
-                        CartService cartService) {
-                this.orderRepository = orderRepository;
-                this.cartRepository = cartRepository;
-                this.userRepository = userRepository;
-                this.productRepository = productRepository;
-                this.cartService = cartService;
+    public OrderService(
+            OrderRepository orderRepository,
+            CartRepository cartRepository,
+            UserRepository userRepository,
+            ProductRepository productRepository) {
+        this.orderRepository = orderRepository;
+        this.cartRepository = cartRepository;
+        this.userRepository = userRepository;
+        this.productRepository = productRepository;
+    }
+
+    // Create an order from the current user's cart.
+    // Stock is deducted and cart is cleared only after successful payment.
+    public OrderResponse placeOrder(String email) {
+
+        User user = userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("User not found"));
+
+        Cart cart = cartRepository.findByUserId(user.getId())
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Cart not found"));
+
+        if (cart.getItems().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Cannot place order with an empty cart");
         }
 
-        // Place order using current user's cart
-        public OrderResponse placeOrder(String email) {
+        Order order = new Order();
+        order.setUser(user);
 
-                User user = userRepository.findByEmailIgnoreCase(email)
-                                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        BigDecimal totalAmount = BigDecimal.ZERO;
 
-                Cart cart = cartRepository.findByUserId(user.getId())
-                                .orElseThrow(() -> new ResourceNotFoundException("Cart not found"));
+        for (CartItem cartItem : cart.getItems()) {
 
-                if (cart.getItems().isEmpty()) {
-                        throw new IllegalArgumentException("Cannot place order with an empty cart");
-                }
+            Product product = cartItem.getProduct();
+            int quantity = cartItem.getQuantity();
 
-                Order order = new Order();
-                order.setUser(user);
+            if (product.getStockQuantity() < quantity) {
+                throw new IllegalArgumentException(
+                        "Insufficient stock for product: " + product.getName());
+            }
 
-                BigDecimal totalAmount = BigDecimal.ZERO;
+            BigDecimal price = product.getPrice();
+            BigDecimal subtotal = price.multiply(
+                    BigDecimal.valueOf(quantity));
 
-                for (CartItem cartItem : cart.getItems()) {
+            OrderItem orderItem = new OrderItem();
+            orderItem.setOrder(order);
+            orderItem.setProduct(product);
+            orderItem.setProductName(product.getName());
+            orderItem.setPrice(price);
+            orderItem.setQuantity(quantity);
+            orderItem.setSubtotal(subtotal);
 
-                        Product product = cartItem.getProduct();
-                        int quantity = cartItem.getQuantity();
+            order.getItems().add(orderItem);
 
-                        if (product.getStockQuantity() < quantity) {
-                                throw new IllegalArgumentException(
-                                                "Insufficient stock for product: " + product.getName());
-                        }
+            // Do not deduct stock here.
+            // Payment must be successful first.
 
-                        BigDecimal price = product.getPrice();
-                        BigDecimal subtotal = price.multiply(BigDecimal.valueOf(quantity));
-
-                        OrderItem orderItem = new OrderItem();
-                        orderItem.setOrder(order);
-                        orderItem.setProduct(product);
-                        orderItem.setProductName(product.getName());
-                        orderItem.setPrice(price);
-                        orderItem.setQuantity(quantity);
-                        orderItem.setSubtotal(subtotal);
-
-                        order.getItems().add(orderItem);
-
-                        product.setStockQuantity(product.getStockQuantity() - quantity);
-                        productRepository.save(product);
-
-                        totalAmount = totalAmount.add(subtotal);
-                }
-
-                order.setTotalAmount(totalAmount);
-
-                Order savedOrder = orderRepository.save(order);
-
-                cartService.clearCart(email);
-
-                return mapToResponse(savedOrder);
+            totalAmount = totalAmount.add(subtotal);
         }
 
-        // Retrieve all orders of current user
-        @Transactional(readOnly = true)
-        public List<OrderResponse> getMyOrders(String email) {
+        order.setTotalAmount(totalAmount);
 
-                User user = userRepository.findByEmailIgnoreCase(email)
-                                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        // Order remains PENDING until payment verification.
+        Order savedOrder = orderRepository.save(order);
 
-                return orderRepository
-                                .findByUserIdOrderByCreatedAtDesc(user.getId())
-                                .stream()
-                                .map(this::mapToResponse)
-                                .toList();
+        // Do not clear the cart here.
+        // Cart is cleared after successful payment.
+
+        return mapToResponse(savedOrder);
+    }
+
+    // Retrieve all orders of the current user.
+    @Transactional(readOnly = true)
+    public List<OrderResponse> getMyOrders(String email) {
+
+        User user = userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("User not found"));
+
+        return orderRepository
+                .findByUserIdOrderByCreatedAtDesc(user.getId())
+                .stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+    // Cancel an unpaid order.
+    public OrderResponse cancelOrder(String email, Long orderId) {
+
+        User user = userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("User not found"));
+
+        Order order = orderRepository
+                .findByIdAndUserId(orderId, user.getId())
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Order not found"));
+
+        if (order.getStatus() != OrderStatus.PENDING) {
+            throw new IllegalArgumentException(
+                    "Only unpaid pending orders can be cancelled. "
+                    + "Paid order cancellation requires a refund.");
         }
 
-        // Cancel an existing order
-        public OrderResponse cancelOrder(String email, Long orderId) {
+        // No stock restoration needed because stock was never deducted.
+        order.setStatus(OrderStatus.CANCELLED);
 
-                User user = userRepository.findByEmailIgnoreCase(email)
-                                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        return mapToResponse(order);
+    }
 
-                Order order = orderRepository
-                                .findByIdAndUserId(orderId, user.getId())
-                                .orElseThrow(() -> new ResourceNotFoundException("Order not found"));
+    // Retrieve a specific order of the current user.
+    @Transactional(readOnly = true)
+    public OrderResponse getMyOrder(String email, Long orderId) {
 
-                if (order.getStatus() != OrderStatus.PENDING
-                                && order.getStatus() != OrderStatus.CONFIRMED) {
-                        throw new IllegalArgumentException(
-                                        "This order cannot be cancelled");
-                }
+        User user = userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("User not found"));
 
-                for (OrderItem item : order.getItems()) {
+        Order order = orderRepository
+                .findByIdAndUserId(orderId, user.getId())
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Order not found"));
 
-                        Product product = item.getProduct();
+        return mapToResponse(order);
+    }
 
-                        product.setStockQuantity(
-                                        product.getStockQuantity() + item.getQuantity());
+    private OrderResponse mapToResponse(Order order) {
 
-                        productRepository.save(product);
-                }
+        List<OrderItemResponse> items = order.getItems()
+                .stream()
+                .map(item -> new OrderItemResponse(
+                        item.getProduct().getId(),
+                        item.getProductName(),
+                        item.getPrice(),
+                        item.getQuantity(),
+                        item.getSubtotal()))
+                .toList();
 
-                order.setStatus(OrderStatus.CANCELLED);
+        return new OrderResponse(
+                order.getId(),
+                order.getStatus(),
+                items,
+                order.getTotalAmount(),
+                order.getCreatedAt(),
+                order.getUpdatedAt());
+    }
 
-                return mapToResponse(order);
+    // Admin: Retrieve all customers' orders.
+    @Transactional(readOnly = true)
+    public List<OrderResponse> getAllOrders() {
+
+        return orderRepository
+                .findAllByOrderByCreatedAtDesc()
+                .stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+    // Admin: Update order status.
+    public OrderResponse updateOrderStatus(
+            Long orderId, OrderStatus newStatus) {
+
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Order not found"));
+
+        if (order.getStatus() == OrderStatus.CANCELLED
+                || order.getStatus() == OrderStatus.DELIVERED) {
+            throw new IllegalArgumentException(
+                    "Cannot update a cancelled or delivered order");
         }
 
-        // Retrieve a specific order of current user
-        @Transactional(readOnly = true)
-        public OrderResponse getMyOrder(String email, Long orderId) {
+        boolean validTransition =
+                (order.getStatus() == OrderStatus.CONFIRMED
+                        && newStatus == OrderStatus.SHIPPED)
+                || (order.getStatus() == OrderStatus.SHIPPED
+                        && newStatus == OrderStatus.DELIVERED);
 
-                User user = userRepository.findByEmailIgnoreCase(email)
-                                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
-
-                Order order = orderRepository
-                                .findByIdAndUserId(orderId, user.getId())
-                                .orElseThrow(() -> new ResourceNotFoundException("Order not found"));
-
-                return mapToResponse(order);
+        if (!validTransition) {
+            throw new IllegalArgumentException(
+                    "Invalid order status transition. "
+                    + "Payment verification must confirm the order first.");
         }
 
-        private OrderResponse mapToResponse(Order order) {
+        order.setStatus(newStatus);
 
-                List<OrderItemResponse> items = order.getItems()
-                                .stream()
-                                .map(item -> new OrderItemResponse(
-                                                item.getProduct().getId(),
-                                                item.getProductName(),
-                                                item.getPrice(),
-                                                item.getQuantity(),
-                                                item.getSubtotal()))
-                                .toList();
-
-                return new OrderResponse(
-                                order.getId(),
-                                order.getStatus(),
-                                items,
-                                order.getTotalAmount(),
-                                order.getCreatedAt(),
-                                order.getUpdatedAt());
-        }
-
-        // Admin: Retrieve all customers' orders
-        @Transactional(readOnly = true)
-        public List<OrderResponse> getAllOrders() {
-
-                return orderRepository
-                                .findAllByOrderByCreatedAtDesc()
-                                .stream()
-                                .map(this::mapToResponse)
-                                .toList();
-        }
-
-        // Admin: Update order status
-        public OrderResponse updateOrderStatus(
-                        Long orderId, OrderStatus newStatus) {
-
-                Order order = orderRepository.findById(orderId)
-                                .orElseThrow(() -> new ResourceNotFoundException("Order not found"));
-
-                if (order.getStatus() == OrderStatus.CANCELLED
-                                || order.getStatus() == OrderStatus.DELIVERED) {
-                        throw new IllegalArgumentException(
-                                        "Cannot update a cancelled or delivered order");
-                }
-
-                boolean validTransition = (order.getStatus() == OrderStatus.PENDING
-                                && newStatus == OrderStatus.CONFIRMED)
-                                || (order.getStatus() == OrderStatus.CONFIRMED
-                                                && newStatus == OrderStatus.SHIPPED)
-                                || (order.getStatus() == OrderStatus.SHIPPED
-                                                && newStatus == OrderStatus.DELIVERED);
-
-                if (!validTransition) {
-                        throw new IllegalArgumentException(
-                                        "Invalid order status transition");
-                }
-
-                order.setStatus(newStatus);
-
-                return mapToResponse(order);
-        }
-
+        return mapToResponse(order);
+    }
 }
